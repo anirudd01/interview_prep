@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SX Interview Prep</title>
+<style>
+:root{--bg:#fafafa;--fg:#1c1c1e;--mut:#6b6b70;--card:#fff;--bd:#e4e4e7;--ac:#2f5fd0;--long:#fff7e6;--longbd:#f0d48a}
+@media(prefers-color-scheme:dark){:root{--bg:#141416;--fg:#e8e8ea;--mut:#9a9aa0;--card:#1c1c1f;--bd:#2c2c31;--ac:#7aa2ff;--long:#2a2414;--longbd:#5c4a1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,Segoe UI,sans-serif}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--bd);padding:10px 16px;z-index:5}
+header h1{font-size:17px;margin:0 0 6px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=search]{flex:1;min-width:180px;padding:6px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg)}
+button{padding:6px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+nav a{font-size:12px;color:var(--ac);text-decoration:none;border:1px solid var(--bd);border-radius:12px;padding:2px 9px}
+main{max-width:860px;margin:0 auto;padding:8px 16px 60px}
+h2{font-size:19px;margin:32px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--ac)}
+.q{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 14px;margin:10px 0}
+.q h3{font-size:15px;margin:0 0 6px;font-weight:600}
+.q h3 span{color:var(--mut);font-weight:400;margin-right:6px}
+.a{color:var(--fg)}
+.a p{margin:4px 0}.a ul{margin:4px 0;padding-left:20px}
+.hide .a{display:none}.hide .q.open .a{display:block}.hide .q h3{cursor:pointer}
+.long{background:var(--long);border-color:var(--longbd)}
+.tag{font-size:12px;color:var(--mut)}
+table{border-collapse:collapse;margin:8px 0;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--bd);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:rgba(127,127,127,.12)}
+code,pre{font-family:Consolas,monospace;font-size:13px}
+pre{background:rgba(127,127,127,.12);padding:8px;border-radius:6px;overflow:auto;margin:6px 0}
+code{background:rgba(127,127,127,.15);padding:0 3px;border-radius:3px}pre code{background:none;padding:0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>SX Python/Backend – 1-hour prep</h1>
+<div class="bar">
+<input type="search" id="s" placeholder="Search questions…">
+<button id="t">Self-test mode: OFF</button>
+</div>
+<nav id="nav"></nav>
+</header>
+<main id="m"></main>
+<script>
+const L='<p class="tag">This is a longer description / coding question, so this will be ignored here. Practice it separately.</p>';
+const D=[
+{id:'py',t:'Python and backend',q:[
+['Python’s GIL: when does it matter, how to get real parallelism?',`<p>The GIL is a lock in CPython so only one thread runs Python bytecode at a time. It protects reference counting. It hurts CPU-bound threaded code; I/O-bound threads are fine because the GIL is released while waiting.</p><ul><li>Parallelism: <code>multiprocessing</code> / <code>ProcessPoolExecutor</code>, native extensions (NumPy, release the GIL), Celery/K8s workers, or free-threaded Python 3.13+ (experimental).</li></ul>`],
+['list vs tuple vs set vs dict',`<table><tr><th></th><th>Ordered</th><th>Mutable</th><th>Duplicates</th><th>Lookup</th><th>Use for</th></tr>
+<tr><td>list</td><td>yes</td><td>yes</td><td>yes</td><td>O(n)</td><td>sequence you modify</td></tr>
+<tr><td>tuple</td><td>yes</td><td>no (hashable if items are)</td><td>yes</td><td>O(n)</td><td>fixed records, dict keys</td></tr>
+<tr><td>set</td><td>no</td><td>yes</td><td>no</td><td>O(1)</td><td>membership, dedupe, set maths</td></tr>
+<tr><td>dict</td><td>insertion order</td><td>yes</td><td>unique keys</td><td>O(1)</td><td>key→value mapping, caches</td></tr></table>`],
+['How do generators work? Benefits and pitfalls?',`<p>A function with <code>yield</code> returns an iterator that pauses and resumes, keeping local state. Values are produced lazily, so memory is O(1) for huge streams (files, DB rows, pipelines).</p><p>Pitfalls: single-use (exhausted after one pass), cannot index or <code>len()</code>, errors surface late, and an unclosed generator can hold resources (use <code>with</code> / <code>close()</code>).</p>`],
+['Shallow copy vs deep copy',`<table><tr><th>Shallow (<code>copy.copy</code>)</th><th>Deep (<code>copy.deepcopy</code>)</th></tr><tr><td>New outer object, inner objects are shared references</td><td>Recursively copies everything, fully independent</td></tr><tr><td>Fast, cheap</td><td>Slower, handles cycles via memo</td></tr><tr><td>Mutating a nested list affects both</td><td>No cross effects</td></tr></table>`],
+['Decorators, context managers, generators: practical use case',`<ul><li><b>Decorator</b>: wraps a function to add behaviour. E.g. retry with backoff, auth check, timing, caching (<code>functools.lru_cache</code>).</li><li><b>Context manager</b> (<code>with</code>): guaranteed setup/cleanup. E.g. DB transaction, file/lock, <code>contextlib.contextmanager</code>.</li><li><b>Generator</b>: stream a large CSV/DB cursor in chunks.</li></ul>`],
+['Memory management and garbage collection in Python',`<p>CPython uses reference counting: an object is freed when its count hits zero. A generational cyclic garbage collector (3 generations) handles reference cycles. Memory comes from pymalloc arenas, so freed memory is not always returned to the OS. Leaks usually come from global caches, lingering references, or cycles with <code>__del__</code>. Tools: <code>tracemalloc</code>, <code>objgraph</code>, <code>gc</code>.</p>`],
+['Mutable default arguments and common Python bugs',`<p>Default values are evaluated once at function definition, so <code>def f(x, items=[])</code> shares one list across calls. Fix: <code>items=None</code> then <code>items = items or []</code> inside.</p><ul><li>Other bugs: late-binding closures in loops, modifying a list while iterating, <code>is</code> vs <code>==</code>, catching bare <code>except</code>, shared class attributes, forgetting <code>await</code>.</li></ul>`],
+['Processes vs threads vs asyncio: when to choose each',`<table><tr><th></th><th>Best for</th><th>Memory / cost</th><th>GIL</th></tr>
+<tr><td>Processes</td><td>CPU-bound</td><td>heavy, IPC needed</td><td>one per process, real parallelism</td></tr>
+<tr><td>Threads</td><td>blocking I/O with legacy libs</td><td>medium</td><td>limited by GIL for CPU</td></tr>
+<tr><td>asyncio</td><td>many concurrent I/O tasks (thousands of sockets)</td><td>very light, single thread</td><td>n/a, cooperative; one blocking call stalls everything</td></tr></table>`],
+['CPU-bound vs I/O-bound workloads in Python',`<p>I/O-bound: asyncio (or threads), connection pooling, batching. CPU-bound: multiprocessing, vectorised libs (NumPy/Pandas), offload to workers/queues, or rewrite hot path in C/Rust. In an async app, push CPU work out with <code>run_in_executor</code> / a process pool. Profile first (<code>cProfile</code>, py-spy).</p>`],
+['Dependency injection, SOLID, structuring a Python service',`<p>DI: pass dependencies in (constructor/FastAPI <code>Depends</code>) instead of creating them inside, so you can swap and mock them.</p><ul><li><b>S</b>ingle responsibility, <b>O</b>pen/closed, <b>L</b>iskov substitution, <b>I</b>nterface segregation, <b>D</b>ependency inversion.</li><li>Layout: <code>api/</code> (routes, schemas) → <code>services/</code> (business logic) → <code>repositories/</code> (DB access) → <code>models/</code>; config via env; tests per layer.</li></ul>`]
+]},
+{id:'api',t:'APIs and microservices',q:[
+['Design a REST API for users/orders/jobs',`<ul><li>Endpoints: <code>POST /orders</code> (201), <code>GET /orders/{id}</code>, <code>GET /orders?status=&amp;cursor=&amp;limit=</code>, <code>PATCH /orders/{id}</code>, <code>DELETE /orders/{id}</code> (204).</li><li>Validation: Pydantic schemas, 422/400 on bad input.</li><li>Pagination: cursor-based, return <code>next_cursor</code>.</li><li>Errors: consistent JSON <code>{code, message, details, request_id}</code>.</li><li>Plus auth, rate limits, <code>Idempotency-Key</code> on POST, versioning.</li></ul>`],
+['What makes an HTTP method idempotent? Which are?',`<p>Idempotent means repeating the same request leaves the server in the same state as doing it once. Idempotent: GET, PUT, DELETE, HEAD, OPTIONS. Not idempotent: POST, and PATCH (usually). Safe (no state change): GET, HEAD, OPTIONS.</p>`],
+['HTTP status codes',`<table><tr><th>Code</th><th>Meaning</th></tr><tr><td>200</td><td>OK</td></tr><tr><td>201</td><td>Created (with Location header)</td></tr><tr><td>204</td><td>Success, no body (DELETE)</td></tr><tr><td>400</td><td>Malformed / invalid request</td></tr><tr><td>401</td><td>Not authenticated</td></tr><tr><td>403</td><td>Authenticated but not allowed</td></tr><tr><td>404</td><td>Not found</td></tr><tr><td>409</td><td>Conflict (duplicate, version clash)</td></tr><tr><td>429</td><td>Too many requests (Retry-After)</td></tr><tr><td>500</td><td>Server bug</td></tr><tr><td>503</td><td>Unavailable / overloaded (retryable)</td></tr></table>`],
+['API versioning and backward compatibility',`<p>Version in the URL (<code>/v1/</code>) is simplest; header/media-type versioning is cleaner but harder to use. Keep changes additive: add optional fields, never remove or rename in-place. Deprecate with notice (<code>Sunset</code> header), run old and new together, use contract tests and consumer-driven checks.</p>`],
+['How do you secure an API?',`<ul><li>AuthN (OAuth2/OIDC, JWT) and AuthZ (RBAC/ARBAC, scopes).</li><li>TLS everywhere; rate limiting; input validation; parameterised SQL.</li><li>Secrets in Key Vault / Secrets Manager, never in code; rotate them.</li><li>CORS, security headers, least privilege, audit logging, dependency scanning.</li></ul>`],
+['Authentication vs authorization',`<table><tr><th>Authentication</th><th>Authorization</th></tr><tr><td>Who are you? (401 on failure)</td><td>What may you do? (403 on failure)</td></tr><tr><td>Password, token, MFA</td><td>Roles, scopes, policies</td></tr></table>`],
+['JWT auth, refresh tokens, secure storage',`<p>JWT = signed (header.payload.signature) token; server verifies signature without a DB lookup. Short-lived access token (5–15 min) + long-lived refresh token to get new ones; rotate refresh tokens and revoke on reuse.</p><p>Storage: browser → <code>HttpOnly; Secure; SameSite</code> cookie (not localStorage, XSS risk). Mobile → Keychain/Keystore. Never put secrets in the payload (it is only encoded, not encrypted).</p>`],
+['Offset vs cursor pagination',`<table><tr><th></th><th>Offset</th><th>Cursor (keyset)</th></tr><tr><td>Query</td><td><code>LIMIT n OFFSET k</code></td><td><code>WHERE id &gt; last LIMIT n</code></td></tr><tr><td>Deep pages</td><td>slow (scans skipped rows)</td><td>fast with index</td></tr><tr><td>Inserts during paging</td><td>duplicates / skips</td><td>stable</td></tr><tr><td>Jump to page N</td><td>yes</td><td>no</td></tr></table><p>Use cursor for large or live data.</p>`],
+['Handling long-running jobs from an API request',`<p>Return <b>202 Accepted</b> with a job id and a status URL (<code>GET /jobs/{id}</code>). Push the work to a queue (Celery/SQS/Service Bus), process in workers, store status, notify via webhook/WebSocket, make workers idempotent with retries and a DLQ.</p>`],
+['Making an API idempotent for client retries',`<p>Client sends an <code>Idempotency-Key</code> header (UUID). Server stores key + request hash + response (Redis/DB with unique constraint). A repeat with the same key returns the stored response instead of re-executing; a same key with a different body returns 409/422. Expire keys after e.g. 24h.</p>`]
+]},
+{id:'db',t:'Databases and caching',q:[
+['SQL joins, indexes, transactions, ACID, isolation levels, locking',`<ul><li><b>Joins</b>: INNER (matches), LEFT (all left + matches), RIGHT, FULL, CROSS, self-join.</li><li><b>Index</b>: B-tree speeds reads, costs writes and space; composite index order matters (leftmost prefix).</li><li><b>ACID</b>: Atomicity, Consistency, Isolation, Durability.</li><li><b>Locking</b>: row locks, <code>SELECT … FOR UPDATE</code>, optimistic (version column) vs pessimistic.</li></ul><table><tr><th>Isolation</th><th>Prevents</th></tr><tr><td>Read uncommitted</td><td>nothing</td></tr><tr><td>Read committed (PG default)</td><td>dirty reads</td></tr><tr><td>Repeatable read</td><td>+ non-repeatable reads</td></tr><tr><td>Serializable</td><td>+ phantoms (full isolation)</td></tr></table>`],
+['SQL: users who logged in on at least 3 consecutive days',L+`<p>Idea: dedupe to one row per user per day, compute <code>login_date - ROW_NUMBER() OVER (PARTITION BY user ORDER BY login_date)</code> as a group key (the "islands" trick), then <code>GROUP BY user, key HAVING COUNT(*) &gt;= 3</code>. Alternative: <code>LAG(date,2)</code> equals date − 2 days.</p>`],
+['How to optimize a slow SQL query',`<ul><li><code>EXPLAIN (ANALYZE)</code> first; look for seq scans, big row estimate errors.</li><li>Add/fix indexes (composite, covering, partial); avoid functions on indexed columns.</li><li>Select only needed columns, avoid <code>SELECT *</code>, fix N+1, batch, paginate with keyset.</li><li>Update stats / vacuum, rewrite subqueries to joins/CTEs, partition huge tables, cache results.</li></ul>`],
+['PostgreSQL/MySQL vs MongoDB',`<table><tr><th></th><th>SQL (PG/MySQL)</th><th>MongoDB</th></tr><tr><td>Schema</td><td>strict, relational</td><td>flexible documents</td></tr><tr><td>Joins / transactions</td><td>strong</td><td>limited, works but not its strength</td></tr><tr><td>Scaling</td><td>vertical + replicas, sharding harder</td><td>horizontal sharding built in</td></tr><tr><td>Choose when</td><td>relational data, consistency, reporting</td><td>varied/evolving shape, nested data, high write volume</td></tr></table>`],
+['Normalization vs denormalization',`<p>Normalization removes redundancy (1NF–3NF): clean writes, consistent data, more joins. Denormalization duplicates data for fast reads: fewer joins, but updates must keep copies in sync. Normalize the source of truth; denormalize read models, reports, or caches when read performance demands it.</p>`],
+['Preventing N+1 queries in an ORM',`<p>N+1 = 1 query for the list + N queries for each item's relation. Fix with eager loading: SQLAlchemy <code>selectinload</code>/<code>joinedload</code>, Django <code>select_related</code> (FK/one-to-one) and <code>prefetch_related</code> (many). Detect with query logging, <code>django-debug-toolbar</code>, or query count assertions in tests.</p>`],
+['Migrations, rollback, zero-downtime schema changes',`<p>Use Alembic/Django migrations in version control, run in CI. Zero downtime = <b>expand / migrate / contract</b>:</p><ul><li>Expand: add nullable column / new table (backward compatible).</li><li>Deploy code that writes both; backfill in batches.</li><li>Switch reads, then contract: drop the old column in a later release.</li></ul><p>Rollback: make each step reversible, avoid destructive changes in the same release, create indexes <code>CONCURRENTLY</code>.</p>`],
+['Redis: caching, TTL, invalidation, stampede, distributed locks',`<ul><li><b>Uses</b>: cache, sessions, rate limiting, pub/sub, queues, leaderboards (sorted sets).</li><li><b>TTL</b>: auto-expiry; add jitter so keys do not expire together.</li><li><b>Invalidation</b>: delete/update on write, short TTLs, event-based.</li><li><b>Stampede</b>: many requests rebuild an expired hot key. Fix: single-flight lock, early/probabilistic refresh, serve stale while revalidating.</li><li><b>Distributed lock</b>: <code>SET key val NX PX ttl</code> with unique value, release via Lua check; use fencing tokens for correctness-critical cases (Redlock is debated).</li></ul>`],
+['Caching design for a read-heavy API',`<p>Layers: CDN/HTTP cache (ETag, Cache-Control) → app cache (Redis, cache-aside) → DB read replicas. Cache-aside: read cache, miss → DB → populate with TTL. Invalidate on write. Handle stampede, set sensible TTLs, monitor hit ratio, and avoid caching per-user data in shared keys.</p>`],
+['Eventual vs strong consistency',`<table><tr><th>Strong</th><th>Eventual</th></tr><tr><td>Every read sees latest write</td><td>Replicas converge over time; reads may be stale</td></tr><tr><td>Higher latency, lower availability under partition</td><td>Fast, highly available</td></tr><tr><td>Bank balance, inventory</td><td>Feeds, likes, search index</td></tr></table>`]
+]},
+{id:'ds',t:'Distributed systems',q:[
+['At-least-once, at-most-once, exactly-once',`<table><tr><th>Semantic</th><th>Meaning</th><th>Risk</th></tr><tr><td>At-most-once</td><td>send, no retry</td><td>message loss</td></tr><tr><td>At-least-once</td><td>retry until ack</td><td>duplicates</td></tr><tr><td>Exactly-once</td><td>effect happens once</td><td>costly; in practice = at-least-once + idempotent consumer</td></tr></table>`],
+['Idempotent consumer; inbox vs outbox pattern',`<p>Idempotent consumer: processing a message twice has the same effect as once (dedupe by message id, upserts).</p><ul><li><b>Outbox</b> (producer side): write the business row and the event in the same DB transaction; a relay publishes it later.</li><li><b>Inbox</b> (consumer side): store processed message ids in a table (unique key) in the same transaction as the side effect, so duplicates are skipped.</li></ul>`],
+['Message queue workflow with retries, DLQ, observability',`<p>Producer → queue → workers. Retry with exponential backoff + jitter, cap attempts, then move to a <b>dead-letter queue</b> for inspection/replay. Idempotent handlers. Observe: queue depth, age of oldest message, processing latency, retry and DLQ counts, trace ids propagated in message headers, alerts on DLQ growth.</p>`],
+['CAP and PACELC',`<p><b>CAP</b>: during a network partition you choose Consistency or Availability (partition tolerance is not optional). <b>PACELC</b> extends it: if Partition → A or C; Else (normal operation) → Latency or Consistency. Example: DynamoDB/Cassandra = PA/EL; traditional RDBMS/Spanner = PC/EC.</p>`],
+['Service discovery',`<p>Instances come and go with dynamic IPs, so callers need to find them. Client-side (Eureka, Consul lookups) or server-side (load balancer). In Kubernetes: Services + CoreDNS give a stable DNS name (<code>orders.default.svc</code>) with health-aware endpoints.</p>`],
+['Partial failures in microservices',`<p>Assume any call can fail or hang. Use timeouts, retries with backoff, circuit breakers, bulkheads, fallbacks/graceful degradation, async messaging, sagas with compensating actions for multi-service transactions, idempotency, and good tracing to see which hop failed.</p>`],
+['Circuit breakers, retries/backoff, timeouts, bulkheads, degradation',`<table><tr><th>Pattern</th><th>Purpose</th></tr><tr><td>Timeout</td><td>never wait forever</td></tr><tr><td>Retry + backoff + jitter</td><td>ride out transient errors; only for idempotent calls</td></tr><tr><td>Circuit breaker</td><td>closed → open (fail fast) → half-open probe; stops hammering a sick service</td></tr><tr><td>Bulkhead</td><td>isolate pools so one dependency cannot exhaust all resources</td></tr><tr><td>Graceful degradation</td><td>serve cached/partial result instead of an error</td></tr></table>`],
+['Design a rate limiter',`<p>Algorithms: token bucket (allows bursts, most common), leaky bucket, fixed window (boundary bursts), sliding window (accurate). Implementation: Redis with atomic Lua script/<code>INCR</code>+<code>EXPIRE</code>, key per user/API key/IP. Return 429 with <code>Retry-After</code>. At gateway level for global limits; fail open or closed deliberately if Redis is down.</p>`],
+['Design leaderboard / URL shortener / notification service / job scheduler',`<ul><li><b>Leaderboard</b>: Redis sorted set (<code>ZADD</code>, <code>ZREVRANGE</code>), persist to DB.</li><li><b>URL shortener</b>: base62 of a counter/ID, KV store, cache hot links, 301/302 redirect.</li><li><b>Notification</b>: event → queue → per-channel workers (push/email/SMS), preferences, dedupe, retries.</li><li><b>Job scheduler</b>: persistent store of jobs with next-run time, leader-elected or sharded pollers, queue for execution, idempotent jobs.</li></ul>`+L],
+['Service crashes after DB write but before publishing the event',`<p>Classic dual-write problem. Fix: <b>transactional outbox</b>. Write the event into an outbox table in the same transaction as the data. A separate relay (poller or CDC like Debezium) publishes and marks it sent. Delivery is at-least-once, so consumers must be idempotent (inbox).</p>`]
+]},
+{id:'rt',t:'Real-time systems',q:[
+['WebSockets vs polling vs SSE',`<table><tr><th></th><th>Polling</th><th>SSE</th><th>WebSocket</th></tr><tr><td>Direction</td><td>client pulls</td><td>server → client</td><td>full duplex</td></tr><tr><td>Transport</td><td>repeated HTTP</td><td>one long HTTP stream</td><td>upgraded TCP connection</td></tr><tr><td>Overhead</td><td>high, latency</td><td>low</td><td>lowest per message</td></tr><tr><td>Auto-reconnect</td><td>n/a</td><td>built in</td><td>you implement</td></tr><tr><td>Use for</td><td>simple/rare updates</td><td>notifications, dashboards</td><td>chat, games, collaboration</td></tr></table><p>WebSocket starts as an HTTP request with <code>Upgrade: websocket</code>, then stays open.</p>`],
+['Scaling WebSockets across instances',`<p>Connections are stateful, so each pod only knows its own clients. Keep pods stateless apart from the socket: store presence/session in Redis, use a pub/sub backplane to fan out messages between pods, load balance with least-connections (sticky sessions only if needed), tune file descriptor limits, autoscale on connection count, drain connections gracefully on deploy.</p>`],
+['Redis Pub/Sub or broker to broadcast to users on different pods',`<p>Each pod subscribes to relevant channels (e.g. <code>user:{id}</code> or <code>room:{id}</code>). Publisher sends once to Redis; every pod receives it and pushes to the sockets it holds. Redis Pub/Sub is fire-and-forget (no persistence): for durability or replay use Redis Streams, Kafka, or RabbitMQ.</p>`],
+['Reconnects, heartbeats, auth, ordering in WebSockets',`<ul><li><b>Heartbeat</b>: ping/pong every ~20–30s to detect dead peers.</li><li><b>Reconnect</b>: client backs off exponentially with jitter, resumes with <code>last_event_id</code> to replay missed messages.</li><li><b>Auth</b>: validate token at handshake (query param/cookie/first message), re-check on expiry.</li><li><b>Ordering</b>: per-conversation sequence numbers; partition by key in the broker.</li></ul>`],
+['Design live chat / notification / dashboard-updates',`<p>Clients connect via WebSocket to stateless gateway pods → message goes through a broker (Redis/Kafka) → persisted in DB (write once, async) → fanned out to recipient's pod → delivered; offline users get push notification and fetch history via REST. Add acks, sequence numbers, dedupe, rate limits, presence in Redis.</p>`]
+]},
+{id:'cloud',t:'Cloud, Docker and Kubernetes',q:[
+['Docker images, layers, containers, volumes, networks, multi-stage builds',`<ul><li><b>Image</b>: read-only template made of layers; <b>container</b>: running instance with a writable layer.</li><li><b>Volume</b>: persistent data outside the container; <b>network</b>: bridge/host/overlay connectivity.</li><li><b>Multi-stage</b>: build in a fat stage, copy only artifacts into a slim runtime stage.</li></ul>`],
+['Reduce image size, improve build cache',`<ul><li>Slim/alpine/distroless base, multi-stage, <code>.dockerignore</code>, <code>--no-cache-dir</code> for pip.</li><li>Order layers by change frequency: copy <code>requirements.txt</code> and install first, copy source last.</li><li>Combine RUN steps, pin versions, use BuildKit cache mounts.</li></ul>`],
+['Kubernetes core objects',`<table><tr><th>Object</th><th>What it is</th></tr><tr><td>Pod</td><td>smallest unit, one or more containers</td></tr><tr><td>Deployment</td><td>manages replicas and rolling updates</td></tr><tr><td>Service</td><td>stable virtual IP/DNS for pods</td></tr><tr><td>ConfigMap / Secret</td><td>config / sensitive config (base64, not encrypted by default)</td></tr><tr><td>Ingress</td><td>HTTP routing from outside to Services</td></tr><tr><td>HPA</td><td>autoscales replicas on CPU/memory/custom metrics</td></tr><tr><td>Liveness probe</td><td>restart the container if it is stuck</td></tr><tr><td>Readiness probe</td><td>remove from Service endpoints until ready</td></tr><tr><td>Requests / limits</td><td>scheduling guarantee / hard cap (CPU throttled, memory OOMKilled)</td></tr></table>`],
+['Debug CrashLoopBackOff, Pending, failing readiness',`<table><tr><th>State</th><th>Check</th></tr><tr><td>CrashLoopBackOff</td><td><code>kubectl logs --previous</code>, <code>describe pod</code> (exit code, OOMKilled), bad config/env, failing liveness probe, missing secret</td></tr><tr><td>Pending</td><td><code>describe pod</code> events: insufficient CPU/memory, node selectors/taints, unbound PVC, quota</td></tr><tr><td>Readiness failing</td><td>probe path/port wrong, app slow to start (add startupProbe), dependency down, check <code>kubectl get endpoints</code></td></tr></table>`],
+['Reading HPA status conditions to diagnose not scaling',`<p><code>kubectl describe hpa</code> and read the conditions:</p><ul><li><b>AbleToScale</b>: can the HPA fetch and change the scale target? False → target or RBAC problem.</li><li><b>ScalingActive</b>: are metrics available? False → metrics-server missing, or pods have no CPU <b>requests</b> (utilisation is computed against requests).</li><li><b>ScalingLimited</b>: True means desired replicas hit <code>minReplicas</code>/<code>maxReplicas</code>.</li></ul><p>Also check stabilization windows and cluster capacity (pending pods).</p>`],
+['Deploy a FastAPI/Django service to Kubernetes',`<p>Dockerfile (multi-stage, non-root) → push to registry (ACR/ECR) → Deployment (replicas, probes, requests/limits, env from ConfigMap/Secret) → Service → Ingress with TLS → HPA. Run with gunicorn+uvicorn workers. Package as Helm/Kustomize, deploy via CI/CD, run migrations as a Job or init step.</p>`],
+['Secrets, config, environment-specific deployments',`<p>Config in env vars via ConfigMap; secrets from a vault (Azure Key Vault / AWS Secrets Manager) through CSI driver or External Secrets, not committed to git. Per-environment values via Helm values files or Kustomize overlays. Same image promoted across dev → stg → prod.</p>`],
+['Blue-green vs canary vs rolling',`<table><tr><th></th><th>Rolling</th><th>Blue-green</th><th>Canary</th></tr><tr><td>How</td><td>replace pods gradually</td><td>full new stack, switch traffic</td><td>small % of traffic to new version</td></tr><tr><td>Rollback</td><td>roll back deployment</td><td>instant, flip back</td><td>instant, shift traffic back</td></tr><tr><td>Cost</td><td>low</td><td>2× resources</td><td>low-medium</td></tr><tr><td>Risk</td><td>mixed versions live</td><td>all-at-once switch</td><td>lowest, gradual validation</td></tr></table>`],
+['CI/CD for a Python service',`<p>Pipeline: lint (ruff) + type check (mypy) → unit tests with coverage → build image → vulnerability scan (Trivy, pip-audit) → push → deploy to staging → integration/smoke tests → approval → prod with canary/rolling → auto-rollback on failed health checks/SLO alerts. Keep builds cached and artifacts immutable (tag by commit SHA).</p>`],
+['Troubleshoot high latency or a memory leak in production',`<ul><li><b>Latency</b>: check metrics (p95/p99), find the slow hop via distributed traces, then DB (slow queries, locks), downstream calls, CPU throttling, GC, connection pool exhaustion, recent deploys.</li><li><b>Memory leak</b>: watch memory growth over time, OOMKills, take heap snapshots (<code>tracemalloc</code>, <code>objgraph</code>), look for unbounded caches/lists/global refs, reproduce under load, mitigate with restarts/limits while fixing.</li></ul>`]
+]},
+{id:'code',t:'Coding and SQL',q:[
+['Implement a doubly linked list',L+`<p>Idea: nodes with <code>prev</code>/<code>next</code>, head/tail sentinels, O(1) insert/remove given a node.</p>`],
+['Sum of binary-tree node values within [low, high]',L+`<p>Idea: DFS on a BST. If node &lt; low go right only; if node &gt; high go left only; else add value and recurse both. O(n) worst, O(h + k) typical.</p>`],
+['Data structure with get() and setall() in O(1)',L+`<p>Idea: dict plus a global <code>(value, timestamp)</code> for setall and per-key timestamps; <code>get</code> returns the key's value only if its timestamp is newer than the setall timestamp, else the setall value.</p>`],
+['Array/string problems: hash maps, two pointers, sliding window, stacks',L+`<p>Patterns: hash map for lookups/counting, two pointers on sorted arrays, sliding window for subarrays/substrings, stack for matching brackets and next-greater problems.</p>`],
+['Tree traversal, recursion, BFS/DFS, basic DP',L+`<p>BFS = queue (level order), DFS = recursion/stack, DP = define state + recurrence + memoise.</p>`],
+['SQL: window functions, GROUP BY, joins, self-joins, streaks, ranking',L+`<p>Know <code>ROW_NUMBER</code>, <code>RANK</code>, <code>DENSE_RANK</code>, <code>LAG/LEAD</code>, running sums with <code>SUM() OVER</code>, and the streak trick described above.</p>`],
+['Complexity, edge cases, clean code, tests',`<p>Always state time and space complexity, ask about edge cases (empty input, duplicates, negatives, huge input), name things clearly, and finish with 2–3 quick test cases.</p>`]
+]},
+{id:'sd',t:'System design: real-time notification or chat backend in Python',q:[
+['How to structure the answer',`<ol><li><b>Clarify</b>: users, messages/sec, latency target, delivery guarantee (at-least-once + dedupe), read/write ratio.</li><li><b>API</b>: REST for history/CRUD, WebSocket for live push.</li><li><b>Components</b>: FastAPI, PostgreSQL, Redis, Kafka/RabbitMQ/SQS.</li><li><b>Security</b>: JWT at handshake, rate limiting, idempotency keys, validation.</li><li><b>Scaling</b>: stateless pods, Redis pub/sub fan-out, read replicas, caching, HPA.</li><li><b>Failures</b>: retries, DLQ, idempotent consumers, circuit breakers, outbox, rollback.</li><li><b>Observability</b>: structured logs, metrics, traces, alerts, SLOs.</li></ol>`],
+['Preparation priorities (quick reminder)',`<ul><li>Python depth: GIL, asyncio, generators, decorators.</li><li>One FastAPI service end to end: validation, auth, pagination, tests, Dockerfile, CI.</li><li>SQL daily: joins, windows, consecutive streaks.</li><li>Distributed trade-offs: delivery guarantees, idempotency, retries, consistency.</li><li>A concise cloud story you deployed, scaled or debugged.</li><li>5-minute project walkthrough: problem, architecture, ownership, trade-offs, metrics, failures, improvements.</li></ul>`]
+]}
+,
+{id:'extra',t:'Extra questions (added)',q:[
+['SOLID design principles',`<table><tr><th>Letter</th><th>Principle</th><th>In 2–3 lines</th></tr>
+<tr><td><b>S</b></td><td>Single Responsibility</td><td>A class or module should have one reason to change. Don't mix business logic, DB access and email sending in one class. Smaller focused pieces are easier to test and change.</td></tr>
+<tr><td><b>O</b></td><td>Open/Closed</td><td>Code should be open for extension but closed for modification. Add new behaviour by adding new classes (e.g. a new payment provider) instead of editing a big if/else. This protects working code from regressions.</td></tr>
+<tr><td><b>L</b></td><td>Liskov Substitution</td><td>A subclass must be usable wherever its parent is expected without breaking behaviour. If a child raises errors or changes the contract the parent promised, the design is wrong. Classic example: Square extending Rectangle.</td></tr>
+<tr><td><b>I</b></td><td>Interface Segregation</td><td>Prefer many small, specific interfaces over one fat one. Clients should not be forced to depend on methods they never use. In Python this means small Protocols / ABCs.</td></tr>
+<tr><td><b>D</b></td><td>Dependency Inversion</td><td>High-level logic should depend on abstractions, not concrete implementations. Inject a repository interface into the service rather than hard-coding Postgres. This lets you swap and mock dependencies.</td></tr></table>`],
+['ACID database properties',`<table><tr><th>Letter</th><th>Property</th><th>In 2–3 lines</th></tr>
+<tr><td><b>A</b></td><td>Atomicity</td><td>A transaction is all-or-nothing. If any step fails, everything is rolled back. A money transfer never debits one account without crediting the other.</td></tr>
+<tr><td><b>C</b></td><td>Consistency</td><td>A transaction moves the database from one valid state to another. Constraints, foreign keys and rules always hold after commit. Bad data that breaks the rules is rejected.</td></tr>
+<tr><td><b>I</b></td><td>Isolation</td><td>Concurrent transactions don't see each other's half-finished work. The result is as if they ran one after another, to a degree set by the isolation level. This prevents dirty reads and lost updates.</td></tr>
+<tr><td><b>D</b></td><td>Durability</td><td>Once committed, data survives crashes and power loss. It is written to a write-ahead log on disk before commit is acknowledged. Recovery replays the log.</td></tr></table>`],
+['POST vs PUT vs PATCH',`<table><tr><th></th><th>POST</th><th>PUT</th><th>PATCH</th></tr>
+<tr><td>Purpose</td><td>Create a new resource (or trigger an action)</td><td>Replace the whole resource</td><td>Partially update a resource</td></tr>
+<tr><td>Payload</td><td>New resource data</td><td>Complete resource</td><td>Only changed fields</td></tr>
+<tr><td>Idempotent</td><td>No (repeat creates duplicates)</td><td>Yes</td><td>Usually not guaranteed</td></tr>
+<tr><td>URL</td><td>Collection: <code>/users</code></td><td>Item: <code>/users/5</code></td><td>Item: <code>/users/5</code></td></tr>
+<tr><td>Success code</td><td>201 Created</td><td>200 / 204 (201 if it creates)</td><td>200 / 204</td></tr></table><p>Missing fields in a PUT get reset to defaults; in a PATCH they stay untouched.</p>`],
+['Why avoid functions on indexed columns?',`<p>An index stores the raw column values, sorted. If you write <code>WHERE LOWER(email) = 'a@b.com'</code> or <code>WHERE YEAR(created_at) = 2025</code>, the database can't use the index because it would have to compute the function for every row. It falls back to a full table scan.</p><p>Fix: rewrite as a range (<code>created_at &gt;= '2025-01-01' AND created_at &lt; '2026-01-01'</code>), or create a functional/expression index on <code>LOWER(email)</code>. This is called a "sargable" query.</p>`],
+['What is the N+1 problem in databases?',`<p>You run 1 query to get a list (say 100 orders), then 1 extra query per row to get its related data (the customer), so 1 + 100 = 101 queries. It's slow because of the many network round trips.</p><p>Fix: fetch in one go with a JOIN or eager loading (<code>selectinload</code>, <code>select_related</code>, <code>prefetch_related</code>), or batch with <code>WHERE id IN (...)</code>.</p>`],
+['What are CTEs and how to write them?',`<p>A CTE (Common Table Expression) is a named, temporary result set that exists only for one query. It makes complex SQL readable, lets you reuse the same subresult, and supports recursion.</p><pre><code>WITH recent_orders AS (
+  SELECT customer_id, SUM(total) AS spent
+  FROM orders
+  WHERE created_at &gt; now() - interval '30 days'
+  GROUP BY customer_id
+)
+SELECT c.name, r.spent
+FROM customers c JOIN recent_orders r ON r.customer_id = c.id
+WHERE r.spent &gt; 1000;</code></pre><p>Recursive form: <code>WITH RECURSIVE tree AS (anchor UNION ALL recursive step)</code>, used for org charts and hierarchies.</p>`],
+['"Which is in memory, and how do subqueries differ?" (CTE vs subquery vs temp table)',`<p>The question is ambiguous. My reading: CTE vs temp table vs subquery.</p><table><tr><th></th><th>Subquery</th><th>CTE</th><th>Temp table</th></tr>
+<tr><td>Lifetime</td><td>inside one statement</td><td>one statement</td><td>whole session (or transaction)</td></tr>
+<tr><td>Stored?</td><td>no, just part of the plan</td><td>no, logical; the optimizer may inline it (Postgres 12+) or materialize it</td><td>yes, physically created (memory first, spills to disk) and can be indexed</td></tr>
+<tr><td>Reuse</td><td>written again each time</td><td>reference many times in the query</td><td>reuse across many queries</td></tr>
+<tr><td>Readability</td><td>gets nested and messy</td><td>clean, top-down</td><td>needs create/drop steps</td></tr></table><p>Key point: a CTE is not a cache. It's mostly a readability tool, while a temp table really holds data.</p>`],
+['1NF, 2NF, 3NF in layman\'s terms',`<ul><li><b>1NF</b>: Every cell holds one single value, and every row is unique. No lists like "red, blue, green" crammed into one column, and no repeating columns like phone1, phone2. Split those into separate rows.</li><li><b>2NF</b>: Already 1NF, and every non-key column depends on the whole primary key, not just part of it. This matters when the key is made of two columns. If product_name depends only on product_id in an (order_id, product_id) table, move it to a products table.</li><li><b>3NF</b>: Already 2NF, and non-key columns depend only on the key, not on each other. If you store zip_code and city, and city depends on zip_code, move that to its own table. Memory line: "the key, the whole key, and nothing but the key."</li></ul>`],
+['In strong consistency, why does a partition lower availability?',`<p>Strong consistency promises every read sees the latest write. When a network partition splits the nodes, a node on one side can't know whether it has the newest data, because it can't reach the others.</p><p>To keep the promise, it must refuse or delay requests (return errors or wait) instead of answering with possibly stale data. That refusal is the lost availability. Systems that choose availability instead answer with maybe-stale data, which is eventual consistency. That is the CAP trade-off.</p>`],
+['What is the Saga pattern?',`<p>A way to handle a business transaction that spans several services, each with its own database, with no distributed ACID transaction. A saga is a sequence of local transactions. If one step fails, you run <b>compensating actions</b> to undo the earlier steps (e.g. refund the payment, release the stock).</p><table><tr><th>Choreography</th><th>Orchestration</th></tr><tr><td>Services react to each other's events, no central brain</td><td>A central orchestrator tells each service what to do</td></tr><tr><td>Simple for few steps, hard to follow as it grows</td><td>Easier to see and debug the flow, adds a coordinator</td></tr></table><p>Steps must be idempotent, and the system is eventually consistent while the saga runs.</p>`],
+['What is a circuit breaker?',`<p>A guard around calls to another service. When failures or timeouts pass a threshold, the breaker <b>opens</b> and calls fail immediately instead of waiting and piling up. After a cool-down it goes <b>half-open</b> and lets a few test calls through; if they succeed it <b>closes</b> again.</p><p>It protects your threads and connection pools from a sick dependency and gives it room to recover. Pair it with a fallback (cached or default response). Libraries: <code>pybreaker</code>, Resilience4j, Polly.</p>`],
+['Kafka vs RabbitMQ',`<table><tr><th></th><th>Kafka</th><th>RabbitMQ</th></tr>
+<tr><td>Model</td><td>Distributed append-only log; consumers pull and track offsets</td><td>Message broker with exchanges and queues; broker pushes to consumers</td></tr>
+<tr><td>Message retention</td><td>Kept for a set time, can be replayed</td><td>Removed once acknowledged</td></tr>
+<tr><td>Throughput</td><td>Very high (millions/sec)</td><td>Moderate (tens of thousands/sec)</td></tr>
+<tr><td>Ordering</td><td>Per partition</td><td>Per queue</td></tr>
+<tr><td>Routing</td><td>Simple (topics/partitions)</td><td>Rich (direct, topic, fanout, headers)</td></tr>
+<tr><td>Best for</td><td>Event streaming, analytics, event sourcing, many consumers</td><td>Task queues, request/reply, complex routing, per-message ack</td></tr></table>`],
+['Different solutions for the classic dual-write problem',`<p>Problem: writing to the DB and to a broker are two separate systems, so one can succeed while the other fails.</p><table><tr><th>Solution</th><th>How</th><th>Note</th></tr>
+<tr><td>Transactional outbox</td><td>Save the event in an outbox table in the same DB transaction; a relay publishes it</td><td>Most common, at-least-once</td></tr>
+<tr><td>CDC (Debezium)</td><td>Read the DB's transaction log and publish changes to Kafka</td><td>No app-level polling, needs extra infra</td></tr>
+<tr><td>Event sourcing</td><td>The event log is the source of truth; state derives from it</td><td>Big design change</td></tr>
+<tr><td>Listen to yourself</td><td>Publish first, then the service consumes its own event to write the DB</td><td>Eventually consistent</td></tr>
+<tr><td>2PC / XA</td><td>Distributed transaction across both</td><td>Slow, blocks, rarely supported; avoid</td></tr></table><p>Always pair with idempotent consumers (inbox).</p>`],
+['Scaling WebSockets to thousands of users (10-line answer)',`<ol><li>Run many stateless app pods behind a load balancer that supports WebSockets (least-connections, long idle timeouts).</li><li>Each pod holds a few thousand connections; raise OS file descriptor limits and use async servers (uvicorn, async frameworks).</li><li>Authenticate at the handshake with a JWT, and drop idle sockets using ping/pong heartbeats.</li><li>A user may be connected to any pod, so use a Redis pub/sub (or Kafka) backplane to fan messages out to all pods.</li><li>Each pod subscribes to the channels or rooms its clients belong to and pushes to its local sockets.</li><li>Keep presence and session data in Redis, not in pod memory.</li><li>Autoscale on connection count or memory, not just CPU.</li><li>On deploy, drain connections gracefully; clients reconnect with exponential backoff and jitter, and resume using a last-event-id.</li><li>Persist messages in a DB so offline or reconnecting users can fetch history via REST.</li><li>Add rate limits, per-connection backpressure, and monitor open connections, message latency and dropped sockets.</li></ol>`],
+['Docker: bridge vs host network',`<table><tr><th></th><th>Bridge (default)</th><th>Host</th></tr>
+<tr><td>Network</td><td>Container gets its own isolated network and IP on a virtual bridge</td><td>Container shares the host's network stack directly</td></tr>
+<tr><td>Ports</td><td>Must publish them (<code>-p 8080:80</code>)</td><td>No mapping; the app's port is the host's port</td></tr>
+<tr><td>Isolation</td><td>Good</td><td>None</td></tr>
+<tr><td>Performance</td><td>Slight NAT overhead</td><td>Fastest, no NAT</td></tr>
+<tr><td>Risk</td><td>Low</td><td>Port clashes, bigger attack surface</td></tr></table>`],
+['Docker: CMD vs ENTRYPOINT',`<table><tr><th>ENTRYPOINT</th><th>CMD</th></tr>
+<tr><td>The fixed executable the container runs</td><td>Default arguments (or default command)</td></tr>
+<tr><td>Not replaced by args to <code>docker run</code>; those args get appended to it</td><td>Fully replaced by anything after the image name in <code>docker run</code></td></tr></table><p>Together: <code>ENTRYPOINT ["python","app.py"]</code> + <code>CMD ["--port","8000"]</code>. Running <code>docker run img --port 9000</code> only swaps the CMD part. Use the exec (JSON) form so signals reach your process.</p>`],
+['Ingress vs egress',`<table><tr><th>Ingress</th><th>Egress</th></tr>
+<tr><td>Traffic coming <b>into</b> your system or cluster</td><td>Traffic going <b>out</b> of your system or cluster</td></tr>
+<tr><td>Kubernetes: Ingress resource routes external HTTP(S) to Services; NetworkPolicy ingress rules limit who can reach a pod</td><td>Kubernetes: NetworkPolicy egress rules limit what a pod can call; egress gateway/NAT for outbound calls</td></tr>
+<tr><td>Cloud: inbound firewall / security group rules</td><td>Cloud: outbound rules, and egress data transfer is often charged</td></tr></table>`],
+['Gunicorn vs Uvicorn, ASGI vs WSGI',`<table><tr><th></th><th>WSGI</th><th>ASGI</th></tr>
+<tr><td>Meaning</td><td>Synchronous Python web interface</td><td>Async successor interface</td></tr>
+<tr><td>Handles</td><td>HTTP request/response only</td><td>HTTP, WebSockets, SSE, long-lived connections</td></tr>
+<tr><td>Concurrency</td><td>One request per worker at a time (threads/processes)</td><td>Many requests per worker via asyncio</td></tr>
+<tr><td>Frameworks</td><td>Flask, Django (classic)</td><td>FastAPI, Starlette, Django (async)</td></tr></table>
+<table><tr><th>Gunicorn</th><th>Uvicorn</th></tr>
+<tr><td>Mature process manager / WSGI server (pre-fork workers)</td><td>Fast ASGI server built on uvloop/httptools</td></tr>
+<tr><td>Cannot run ASGI apps by itself</td><td>Runs a single process by default; limited process management</td></tr></table><p>Production combo for FastAPI: <code>gunicorn -k uvicorn.workers.UvicornWorker -w 4 app:app</code>. Gunicorn manages and restarts workers; Uvicorn runs the async app inside each. On Kubernetes many teams run plain Uvicorn with one process per pod and let K8s handle scaling.</p>`]
+]}
+];
+const m=document.getElementById('m'),nav=document.getElementById('nav');
+let n=0;
+D.forEach(s=>{
+ const a=document.createElement('a');a.href='#'+s.id;a.textContent=s.t.split(':')[0];nav.appendChild(a);
+ const h=document.createElement('h2');h.id=s.id;h.textContent=s.t;m.appendChild(h);
+ s.q.forEach(([q,a])=>{
+  n++;
+  const d=document.createElement('div');d.className='q'+(a.includes('class="tag"')?' long':'');
+  d.innerHTML=`<h3><span>${n}.</span>${q}</h3><div class="a">${a}</div>`;
+  d.querySelector('h3').onclick=()=>d.classList.toggle('open');
+  m.appendChild(d);
+ });
+});
+document.getElementById('t').onclick=e=>{
+ const on=document.body.classList.toggle('hide');
+ e.target.textContent='Self-test mode: '+(on?'ON (click a question to reveal)':'OFF');
+};
+document.getElementById('s').oninput=e=>{
+ const v=e.target.value.toLowerCase();
+ document.querySelectorAll('.q').forEach(q=>q.classList.toggle('hidden',v&&!q.textContent.toLowerCase().includes(v)));
+};
+</script>
+</body>
+</html>
