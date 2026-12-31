@@ -1,0 +1,12 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+# raw audio dumps (we never save audio, but just in case)
+*.wav
+*.pcm
+*.raw
+# tray app log (pythonw has no console) and lesson progress
+state/
+# recorded sessions: personal transcripts, and instructions.md embeds the resume
+sessions/
